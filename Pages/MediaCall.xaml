@@ -1,0 +1,269 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:model="clr-namespace:EzzayEl7aL.PageModels"
+    xmlns:local="clr-namespace:EzzayEl7aL.Converters"
+    xmlns:controls="clr-namespace:EzzayEl7aL.Pages.Controls"
+    x:Class="EzzayEl7aL.Pages.MediaCall"
+    x:DataType="model:MediaCallManagerPageModel"
+    Title="Call"
+    BackgroundColor="#1a1a2e">
+
+    <ContentPage.Resources>
+        <ResourceDictionary>
+            <local:InverseBoolConverter         x:Key="InverseBoolConverter"/>
+            <local:BoolToStatusConverter        x:Key="BoolToStatusConverter"/>
+            <local:BoolToColorConverter         x:Key="BoolToColorConverter"/>
+            <local:StringNotNullOrEmptyConverter x:Key="StringNotNullOrEmptyConverter"/>
+            <local:ImageSourceNullConverter     x:Key="ImageSourceNullConverter"/>
+            <local:CallIconConverter            x:Key="CallIconConverter"/>
+            <local:CallTooltipConverter         x:Key="CallTooltipConverter"/>
+            <local:MuteIconConverter            x:Key="MuteIconConverter"/>
+            <local:SpeakerIconConverter         x:Key="SpeakerIconConverter"/>
+
+            <!-- Round icon button -->
+            <Style x:Key="RoundBtn" TargetType="Border">
+                <Setter Property="Shadow">
+                    <Shadow Brush="Black" Opacity="0.45" Radius="12" Offset="0,5" />
+                </Setter>
+                <Setter Property="BackgroundColor" Value="#2C3E50"/>
+                <Setter Property="Padding"         Value="0"/>
+                <Setter Property="WidthRequest"    Value="68"/>
+                <Setter Property="HeightRequest"   Value="68"/>
+                <Setter Property="StrokeThickness" Value="0"/>
+                <Setter Property="StrokeShape"     Value="RoundRectangle 34"/>
+            </Style>
+        </ResourceDictionary>
+    </ContentPage.Resources>
+    <Grid>
+        <!-- ✅ OUTGOING CALL OVERLAY — sits above all other content -->
+        <Grid IsVisible="{Binding IsOutgoingCallPending}"
+      BackgroundColor="#CC000000"
+      ZIndex="99">
+
+            <VerticalStackLayout
+        VerticalOptions="Center"
+        HorizontalOptions="Center"
+        Spacing="24">
+
+                <!-- Pulsing avatar / call icon -->
+                <Frame WidthRequest="100" HeightRequest="100"
+               CornerRadius="50"
+               BackgroundColor="#2ECC71"
+               HorizontalOptions="Center"
+               HasShadow="True">
+                    <Label Text="📞"
+                   FontSize="44"
+                   HorizontalOptions="Center"
+                   VerticalOptions="Center"/>
+                </Frame>
+
+                <!-- Contact name -->
+                <Label Text="{Binding CallingContactName}"
+               FontSize="26"
+               FontAttributes="Bold"
+               TextColor="White"
+               HorizontalOptions="Center"/>
+
+                <!-- Status text with animated dots feel -->
+                <Label Text="Calling..."
+               FontSize="16"
+               TextColor="#AAAAAA"
+               HorizontalOptions="Center"/>
+
+                <!-- Animated ring indicator -->
+                <ActivityIndicator IsRunning="True"
+                           Color="White"
+                           Scale="1.5"
+                           HorizontalOptions="Center"/>
+
+                <!-- Cancel button -->
+                <Frame WidthRequest="70" HeightRequest="70"
+               CornerRadius="35"
+               BackgroundColor="#E74C3C"
+               HorizontalOptions="Center"
+               HasShadow="True"
+               Margin="0,20,0,0">
+                    <Frame.GestureRecognizers>
+                        <TapGestureRecognizer
+                    Command="{Binding CancelOutgoingCallCommand}"/>
+                    </Frame.GestureRecognizers>
+                    <Label Text="✕"
+                   FontSize="28"
+                   TextColor="White"
+                   HorizontalOptions="Center"
+                   VerticalOptions="Center"/>
+                </Frame>
+
+                <Label Text="Tap to cancel"
+               FontSize="13"
+               TextColor="#888888"
+               HorizontalOptions="Center"/>
+
+            </VerticalStackLayout>
+        </Grid>
+        <!-- Full-screen dark background with video + controls -->
+        <Grid x:Name="CallRoot" RowDefinitions="*,Auto" BackgroundColor="#1a1a2e">
+
+            <!-- ══ VIDEO AREA ══════════════════════════════════════════════════ -->
+            <Grid Grid.Row="0">
+
+                <!-- Android video -->
+                <OnPlatform x:TypeArguments="View">
+                    <On Platform="Android">
+                        <controls:ReceivedVideoPreviewView
+                        VideoFrame="{Binding ReceivedVideoPlayFrameM}"
+                        BackgroundColor="Black"
+                        HorizontalOptions="Fill"
+                        VerticalOptions="Fill"
+                        InputTransparent="True"/>
+                    </On>
+                    <On Platform="WinUI">
+                        <Image Source="{Binding ReceivedVideoPlayFrameW}"
+                           Aspect="AspectFill"
+                           BackgroundColor="Black"
+                           HorizontalOptions="Fill"
+                           VerticalOptions="Fill"
+                           InputTransparent="True"/>
+                    </On>
+                </OnPlatform>
+
+                <!-- "Audio Only" placeholder shown when no video -->
+                <VerticalStackLayout
+                HorizontalOptions="Center"
+                VerticalOptions="Center"
+                Spacing="16"
+                IsVisible="{Binding IsVideoCalling, Converter={StaticResource InverseBoolConverter}}">
+                    <Label Text="🎵" FontSize="64" HorizontalOptions="Center"/>
+                    <Label Text="{Binding CallingContactName}"
+                       TextColor="#9CA3AF"
+                       FontSize="18"
+                       HorizontalOptions="Center"/>
+                    <Label Text="Calling ..."
+                       TextColor="#6B7280"
+                       FontSize="14"
+                       HorizontalOptions="Center"
+                       IsVisible="{Binding IsInitiatingCall}"/>
+                    <Label Text="Connected"
+                       TextColor="#22C55E"
+                       FontSize="16"
+                       FontAttributes="Bold"
+                       HorizontalOptions="Center"
+                       IsVisible="{Binding IsAudioCalling}"/>
+                </VerticalStackLayout>
+
+                <!-- Status chip top-right -->
+                <Border BackgroundColor="#111827"
+                    Stroke="#374151"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 12"
+                    Padding="12,6"
+                    HorizontalOptions="End"
+                    VerticalOptions="Start"
+                    Margin="0,12,12,0">
+                    <HorizontalStackLayout Spacing="8">
+                        <Ellipse Fill="{Binding IsVideoCalling, Converter={StaticResource BoolToColorConverter}}"
+                             WidthRequest="8" HeightRequest="8" VerticalOptions="Center"/>
+                        <Label Text="Video" TextColor="White" FontSize="12"/>
+                        <Ellipse Fill="{Binding IsAudioCalling, Converter={StaticResource BoolToColorConverter}}"
+                             WidthRequest="8" HeightRequest="8" VerticalOptions="Center"/>
+                        <Label Text="Audio" TextColor="White" FontSize="12"/>
+                    </HorizontalStackLayout>
+                </Border>
+            </Grid>
+
+            <!-- ══ CONTROLS BAR ════════════════════════════════════════════════ -->
+            <Border x:Name="CallBar" Grid.Row="0" VerticalOptions="End" HorizontalOptions="Center" ZIndex="20"
+                Background="Transparent"
+                StrokeThickness="0"
+                WidthRequest="320"
+                Margin="0,0,0,24"
+                Padding="8">
+                <Grid ColumnDefinitions="0,0,*,*,*" ColumnSpacing="8">
+
+                    <!-- 1. Audio Call button -->
+                    <VerticalStackLayout Grid.Column="0" IsVisible="False" Spacing="6" HorizontalOptions="Center">
+                        <Border x:Name="AudioCallButton"
+                            Style="{StaticResource RoundBtn}"
+                            BackgroundColor="#16A34A">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnAudioCallTapped"/>
+                            </Border.GestureRecognizers>
+                            <Label Text="📞" FontSize="28"
+                               HorizontalOptions="Center" VerticalOptions="Center"/>
+                        </Border>
+                        <Label Text="Audio" FontSize="11" TextColor="#9CA3AF" HorizontalOptions="Center"/>
+                    </VerticalStackLayout>
+
+                    <!-- 2. Video Call button -->
+                    <VerticalStackLayout Grid.Column="1" IsVisible="False" Spacing="6" HorizontalOptions="Center">
+                        <Border x:Name="VideoCallButton"
+                            Style="{StaticResource RoundBtn}"
+                            BackgroundColor="#2563EB">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnVideoCallTapped"/>
+                            </Border.GestureRecognizers>
+                            <Label Text="📹" FontSize="28"
+                               HorizontalOptions="Center" VerticalOptions="Center"/>
+                        </Border>
+                        <Label Text="Video" FontSize="11" TextColor="#9CA3AF" HorizontalOptions="Center"/>
+                    </VerticalStackLayout>
+
+                    <!-- 3. Mute button -->
+                    <VerticalStackLayout Grid.Column="2" Spacing="6" HorizontalOptions="Center">
+                        <Border x:Name="MuteButton" Style="{StaticResource RoundBtn}">
+                            <Border.GestureRecognizers>
+                                <PointerGestureRecognizer PointerEntered="OnMuteButtonPointerEntered"
+                                                      PointerExited="OnMuteButtonPointerExited"
+                                                      PointerPressed="OnMuteButtonPressed"
+                                                      PointerReleased="OnMuteButtonReleased"/>
+                                <TapGestureRecognizer Tapped="OnMuteButtonTapped"/>
+                            </Border.GestureRecognizers>
+                            <Label Text="{Binding IsMuted, Converter={StaticResource MuteIconConverter}}"
+                               FontSize="28" TextColor="White"
+                               HorizontalOptions="Center" VerticalOptions="Center"/>
+                        </Border>
+                        <Label x:Name="MuteButtonTooltip" Opacity="{OnPlatform Default=1, WinUI=0}"
+                           Text="" FontSize="11" TextColor="#9CA3AF"
+                           HorizontalOptions="Center"/>
+                    </VerticalStackLayout>
+
+                    <!-- 4. Switch Camera button -->
+                    <VerticalStackLayout Grid.Column="3" IsVisible="{Binding IsVideoCalling}" Spacing="6" HorizontalOptions="Center">
+                        <Border x:Name="SwitchCameraButton" Style="{StaticResource RoundBtn}">
+                            <Border.GestureRecognizers>
+                                <PointerGestureRecognizer PointerEntered="OnSwitchCameraButtonPointerEntered"
+                                                      PointerExited="OnSwitchCameraButtonPointerExited"
+                                                      PointerPressed="OnSwitchCameraButtonPressed"
+                                                      PointerReleased="OnSwitchCameraButtonReleased"/>
+                                <TapGestureRecognizer Tapped="OnSwitchCameraButtonTapped"/>
+                            </Border.GestureRecognizers>
+                            <Label Text="🔄" FontSize="28"
+                               HorizontalOptions="Center" VerticalOptions="Center"/>
+                        </Border>
+                        <Label x:Name="SwitchCameraButtonTooltip" Opacity="{OnPlatform Default=1, WinUI=0}"
+                           Text="" FontSize="11" TextColor="#9CA3AF"
+                           HorizontalOptions="Center"/>
+                    </VerticalStackLayout>
+
+                    <!-- 5. END CALL (red, always visible) -->
+                    <VerticalStackLayout Grid.Column="4" Spacing="6" HorizontalOptions="Center">
+                        <Border x:Name="EndCallButton"
+                            Style="{StaticResource RoundBtn}"
+                            BackgroundColor="#DC2626">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnEndCallTapped"/>
+                            </Border.GestureRecognizers>
+                            <Label Text="✕" FontSize="28" TextColor="White"
+                               HorizontalOptions="Center" VerticalOptions="Center"/>
+                        </Border>
+                        <Label Text="" FontSize="11" TextColor="#FCA5A5" HorizontalOptions="Center"/>
+                    </VerticalStackLayout>
+
+                </Grid>
+            </Border>
+
+        </Grid>
+    </Grid>
+</ContentPage>

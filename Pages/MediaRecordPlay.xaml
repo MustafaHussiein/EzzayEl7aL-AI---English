@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:model="clr-namespace:EzzayEl7aL.PageModels"
+    xmlns:local="clr-namespace:EzzayEl7aL.Converters"
+    xmlns:controls="clr-namespace:EzzayEl7aL.Pages.Controls"
+    x:Class="EzzayEl7aL.Pages.MediaRecordPlay"
+    x:DataType="model:MediaRecordPlayManagerPageModel"
+    Title="Video Record Interface">
+
+    <ContentPage.Resources>
+        <ResourceDictionary>
+            <local:InverseBoolConverter x:Key="InverseBoolConverter"/>
+            <local:BoolToStatusConverter x:Key="BoolToStatusConverter"/>
+            <local:BoolToColorConverter x:Key="BoolToColorConverter"/>
+            <local:StringNotNullOrEmptyConverter x:Key="StringNotNullOrEmptyConverter"/>
+            <local:ImageSourceNullConverter x:Key="ImageSourceNullConverter"/>
+        </ResourceDictionary>
+    </ContentPage.Resources>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="15">
+
+            <!-- Dynamic Title based on mode -->
+            <Label FontSize="24" 
+                   FontAttributes="Bold" 
+                   HorizontalOptions="Center" 
+                   TextColor="#2C3E50">
+            </Label>
+            <!-- Video Display Section - Android/iOS Only -->
+            <OnPlatform x:TypeArguments="View">
+                <On Platform="Android,iOS">
+                    <VerticalStackLayout>
+                        <!--Main Video Display Frame-->
+                        <Border Background="Gray" 
+                           Padding="2"
+                           HeightRequest="400">
+                            <Grid>
+                                <controls:ReceivedVideoPreviewView 
+                                    x:Name="LocalCameraPreview"
+                                    VideoFrame="{Binding ReceivedVideoPlayFrameM}"
+                                    BackgroundColor="Black"
+                                    HorizontalOptions="Fill"
+                                    VerticalOptions="Fill">
+                                    <controls:ReceivedVideoPreviewView.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding SwitchCameraCommand}"/>
+                                    </controls:ReceivedVideoPreviewView.GestureRecognizers>
+                                </controls:ReceivedVideoPreviewView>
+                            </Grid>
+                        </Border>
+                    </VerticalStackLayout>
+                </On>
+                <On Platform="WinUI">
+                    <VerticalStackLayout>
+                        <Border Background="Gray" 
+                               Padding="2">
+                            <Border.HeightRequest>
+                                <OnPlatform x:TypeArguments="x:Double">
+                                    <On Platform="WinUI" Value="480"/>
+                                </OnPlatform>
+                            </Border.HeightRequest>
+                            <Border.WidthRequest>
+                                <OnPlatform x:TypeArguments="x:Double">
+                                    <On Platform="WinUI" Value="640"/>
+                                </OnPlatform>
+                            </Border.WidthRequest>
+
+                            <Grid>
+                                <!-- Image content here -->
+                                <Image Source="{Binding ReceivedVideoPlayFrameW}"
+                                   Aspect="AspectFill"
+                                   BackgroundColor="Black"
+                                   HorizontalOptions="Fill"
+                                   VerticalOptions="Fill"/>
+                            </Grid>
+                        </Border>
+                    </VerticalStackLayout>
+                </On>
+            </OnPlatform>
+            <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="10" Padding="10">
+                <Button x:Name="PlayPauseBtn" Text="▶" Clicked="OnPlayPauseAudioClicked"
+                        WidthRequest="44" HeightRequest="44" CornerRadius="22" Padding="0" FontSize="16"
+                        BackgroundColor="#4CAF50" TextColor="White" />
+
+                <Slider x:Name="MediaSlider" 
+            Grid.Column="1" 
+            Minimum="0" Maximum="100" 
+            MinimumTrackColor="#4CAF50" ThumbColor="#4CAF50" MaximumTrackColor="#66808080"
+            DragCompleted="OnSliderDragCompleted"
+            VerticalOptions="Center"/>
+
+                <Label x:Name="TimeLabel" 
+           Grid.Column="2" 
+           Text="00:00" 
+           VerticalOptions="Center" 
+           FontSize="12"/>
+            </Grid>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

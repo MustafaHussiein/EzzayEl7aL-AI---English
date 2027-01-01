@@ -1,0 +1,307 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage x:Class="EzzayEl7aL.Pages.MainPage"
+             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:EzzayEl7aL.PageModels"
+             xmlns:local="clr-namespace:EzzayEl7aL.Converters"
+             xmlns:controls="clr-namespace:EzzayEl7aL.Pages.Controls"
+             x:DataType="models:MainPageModel"
+             x:Name="ThisPage"
+             Title="Contacts">
+
+    <ContentPage.Resources>
+        <ResourceDictionary>
+            <local:FirstLetterConverter x:Key="FirstLetterConverter" />
+            <local:StringToBoolConverter x:Key="StringToBoolConverter" />
+            <Color x:Key="CardBackgroundLight">#FFFFFF</Color>
+            <Color x:Key="CardBackgroundDark">#1E1E1E</Color>
+            <Color x:Key="TextPrimaryLight">#222222</Color>
+            <Color x:Key="TextPrimaryDark">#FFFFFF</Color>
+            <Color x:Key="TextSecondaryLight">#666666</Color>
+            <Color x:Key="TextSecondaryDark">#AAAAAA</Color>
+            <Color x:Key="AvatarBackgroundLight">#007ACC</Color>
+            <Color x:Key="AvatarBackgroundDark">#3399FF</Color>
+        </ResourceDictionary>
+    </ContentPage.Resources>
+
+    <!-- Root Grid: header row + content row, overlay spans both -->
+    <Grid BackgroundColor="{AppThemeBinding Light=#F5F5F5, Dark=#121212}"
+          RowSpacing="0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="60" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ── Header ── -->
+        <Border Grid.Row="0"
+                Background="#007ACC"
+                Padding="20,10">
+            <Grid ColumnSpacing="10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!--<Button Grid.Column="0"
+                    Text="⚙️ IP"
+                    FontSize="14"
+                    BackgroundColor="White"
+                    TextColor="#007ACC"
+                    CornerRadius="15"
+                    WidthRequest="70"
+                    HeightRequest="40"
+                    HorizontalOptions="Start"
+                    Clicked="OnChangeServerIpClicked" />-->
+
+                <Button x:Name="SelectButton"
+                        Grid.Column="1"
+                        Text="Select"
+                        FontSize="14"
+                        BackgroundColor="#0F6E64"
+                        TextColor="White"
+                        FontAttributes="Bold" Padding="0"
+                        MinimumHeightRequest="44"
+                        CornerRadius="22"
+                        WidthRequest="80"
+                        HeightRequest="44"
+                        Clicked="OnToggleSelectionClicked" />
+
+                <Button Grid.Column="2"
+                        Text="Map"
+                        FontSize="14"
+                        BackgroundColor="#0F6E64"
+                        TextColor="White"
+                        FontAttributes="Bold" Padding="0"
+                        MinimumHeightRequest="44"
+                        CornerRadius="22"
+                        WidthRequest="80"
+                        HeightRequest="44"
+                        Clicked="OnSwitchToMapView" />
+
+                <Button Grid.Column="3"
+                        Text="+"
+                        FontSize="20"
+                        BackgroundColor="#F2A93B"
+                        TextColor="White"
+                        FontAttributes="Bold" Padding="0"
+                        MinimumHeightRequest="44"
+                        CornerRadius="22"
+                        WidthRequest="44"
+                        HeightRequest="44"
+                        Clicked="OnAddContactClicked" />
+            </Grid>
+        </Border>
+
+        <!-- ── Selection bar (visible only in selection mode) ── -->
+        <Border x:Name="SelectionBar"
+                Grid.Row="1"
+                IsVisible="False"
+                StrokeThickness="0"
+                Padding="10,8"
+                Background="{AppThemeBinding Light=#E3F2FD, Dark=#1B2A38}">
+            <VerticalStackLayout Spacing="6">
+                <Label x:Name="SelectionCountLabel"
+                       Text="0 selected"
+                       FontAttributes="Bold"
+                       TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
+                    <Button Grid.Column="0" Text="Select All" FontSize="12" Padding="4,0"
+                            HeightRequest="38" CornerRadius="19"
+                            BackgroundColor="#007ACC" TextColor="White"
+                            Clicked="OnSelectAllClicked" />
+                    <Button Grid.Column="1" Text="Delete Chats" FontSize="12" Padding="4,0"
+                            HeightRequest="38" CornerRadius="19"
+                            BackgroundColor="#F57C00" TextColor="White"
+                            Clicked="OnDeleteSelectedChatsClicked" />
+                    <Button Grid.Column="2" Text="Delete Contacts" FontSize="12" Padding="4,0"
+                            HeightRequest="38" CornerRadius="19"
+                            BackgroundColor="#D32F2F" TextColor="White"
+                            Clicked="OnDeleteSelectedContactsClicked" />
+                </Grid>
+            </VerticalStackLayout>
+        </Border>
+
+        <!-- ── Contacts List ── -->
+        <CollectionView x:Name="ContactsView"
+                        Grid.Row="2"
+                        ItemsSource="{Binding Contacts}"
+                        SelectionMode="Single"
+                        SelectionChanged="OnContactSelected"
+                        ItemSizingStrategy="MeasureAllItems"
+                        Margin="0">
+
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:ContactManagerPageModel">
+                    <Grid>
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroupList>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="Selected">
+                                        <VisualState.Setters>
+                                            <Setter TargetName="SelOverlay" Property="IsVisible" Value="True" />
+                                            <Setter TargetName="SelCheck" Property="IsVisible" Value="True" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateGroupList>
+                        </VisualStateManager.VisualStateGroups>
+                        <Border Background="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}"
+                            Stroke="LightGray"
+                            StrokeThickness="1"
+                            Margin="8,4"
+                            Padding="0">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="8" />
+                            </Border.StrokeShape>
+                            <StackLayout Padding="15" Spacing="5">
+                                <Grid ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="50" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="60" />
+                                        <ColumnDefinition Width="40" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border Grid.Column="0"
+                                        Background="{AppThemeBinding Light={StaticResource AvatarBackgroundLight}, Dark={StaticResource AvatarBackgroundDark}}"
+                                        WidthRequest="40"
+                                        HeightRequest="40">
+                                        <Border.StrokeShape>
+                                            <Ellipse />
+                                        </Border.StrokeShape>
+                                        <Label Text="{Binding Name, Converter={StaticResource FirstLetterConverter}}"
+                                           FontSize="16"
+                                           FontAttributes="Bold"
+                                           TextColor="White"
+                                           HorizontalOptions="Center"
+                                           VerticalOptions="Center" />
+                                    </Border>
+
+                                    <StackLayout Grid.Column="1" Spacing="2">
+                                        <Label Text="{Binding Name}"
+                                           FontSize="16"
+                                           FontAttributes="{Binding NameFontAttributes}"
+                                           TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                                        <Label Text="{Binding IPAddress}"
+                                           FontSize="14"
+                                           TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                                    </StackLayout>
+
+                                    <StackLayout Grid.Column="2" Spacing="2" HorizontalOptions="End">
+                                        <Ellipse Fill="{Binding UnreadIndicatorColor}"
+                                             WidthRequest="10"
+                                             HeightRequest="10"
+                                             IsVisible="{Binding HasUnreadMessages}" />
+                                        <Label Text="{Binding LastMessageTimeString}"
+                                           FontSize="11"
+                                           TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}"
+                                           HorizontalOptions="End"
+                                           IsVisible="{Binding LastMessageTimeString, Converter={StaticResource StringToBoolConverter}}" />
+                                    </StackLayout>
+
+                                    <Button Grid.Column="3"
+                                        Text="&#8942;"
+                                        FontSize="24"
+                                        TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}"
+                                        BackgroundColor="Transparent"
+                                        WidthRequest="40"
+                                        HeightRequest="40"
+                                        VerticalOptions="Center"
+                                        HorizontalOptions="Center"
+                                        Clicked="OnMenuClicked" />
+                                </Grid>
+
+                                <Label Text="{Binding LastMessagePreview}"
+                                   FontSize="12"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}"
+                                   LineBreakMode="TailTruncation"
+                                   IsVisible="{Binding LastMessagePreview, Converter={StaticResource StringToBoolConverter}}"
+                                   Margin="50,0,0,0" />
+                            </StackLayout>
+                        </Border>
+                        <BoxView x:Name="SelOverlay" Color="#40007ACC" CornerRadius="8" Margin="8,4"
+                             IsVisible="False" InputTransparent="True" />
+                        <Label x:Name="SelCheck" Text="✓" FontSize="20" FontAttributes="Bold" TextColor="#007ACC"
+                           HorizontalOptions="End" VerticalOptions="Start" Margin="0,10,18,0"
+                           IsVisible="False" InputTransparent="True" />
+                    </Grid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+
+            <CollectionView.EmptyView>
+                <ContentView Padding="40">
+                    <StackLayout HorizontalOptions="Center" VerticalOptions="Center" Spacing="20">
+                        <Label Text="No contacts found"
+                               FontSize="18"
+                               HorizontalOptions="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                        <Button Text="Add Contact"
+                                BackgroundColor="#007ACC"
+                                TextColor="White"
+                                WidthRequest="140"
+                                HeightRequest="40"
+                                Clicked="OnAddContactClicked" />
+                    </StackLayout>
+                </ContentView>
+            </CollectionView.EmptyView>
+        </CollectionView>
+
+        <!-- In-page confirm dialog (so voice can answer it). Hidden until MainPage.ShowDialogAsync is called. -->
+        <Grid x:Name="ConfirmOverlay"
+              Grid.Row="0"
+              Grid.RowSpan="3"
+              IsVisible="False"
+              BackgroundColor="#99000000"
+              ZIndex="900">
+            <Grid.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnConfirmBackdropTapped" />
+            </Grid.GestureRecognizers>
+            <Border Background="White"
+                    StrokeThickness="0"
+                    Padding="20"
+                    Margin="28,0"
+                    VerticalOptions="Center"
+                    HorizontalOptions="Fill"
+                    StrokeShape="RoundRectangle 16">
+                <VerticalStackLayout Spacing="14">
+                    <Label x:Name="ConfirmTitle" FontSize="18" FontAttributes="Bold" TextColor="#222222" />
+                    <Label x:Name="ConfirmMessage" FontSize="15" TextColor="#444444" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <Button x:Name="ConfirmNoButton"
+                                Grid.Column="0"
+                                BackgroundColor="#E0E0E0"
+                                TextColor="#222222"
+                                Clicked="OnConfirmNoClicked" />
+                        <Button x:Name="ConfirmYesButton"
+                                Grid.Column="1"
+                                BackgroundColor="#D32F2F"
+                                TextColor="White"
+                                Clicked="OnConfirmYesClicked" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
+
+        <!--
+            Voice Agent Overlay
+            ─────────────────────────────────────────────────────────────────
+            KEY FIX: Grid.RowSpan="2" so it covers the full page, not row 0.
+            KEY FIX: BindingContext set directly to the x:Name property on the
+                     page code-behind via ElementName binding — avoids the
+                     broken RelativeSource AncestorType pattern.
+        -->
+        <controls:VoiceAgentOverlay
+            x:Name="AgentOverlay"
+            Grid.Row="0"
+            Grid.RowSpan="3"
+            HorizontalOptions="Fill"
+            VerticalOptions="Fill"
+            InputTransparent="True"
+            ZIndex="999" />
+
+    </Grid>
+</ContentPage>

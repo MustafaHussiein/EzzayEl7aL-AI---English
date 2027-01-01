@@ -1,0 +1,315 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:EzzayEl7aL.Models"
+             xmlns:model="clr-namespace:EzzayEl7aL.PageModels"
+             xmlns:local="clr-namespace:EzzayEl7aL.Converters"
+             xmlns:pages="clr-namespace:EzzayEl7aL.Pages"
+             x:Class="EzzayEl7aL.Pages.Chat"
+             x:Name="ChatPageRoot"
+             x:DataType="model:ChatPageModel"
+             BackgroundColor="{AppThemeBinding Light=#ECEFF3, Dark=#0F1114}"
+             Title="Chat">
+
+    <ContentPage.Resources>
+        <ResourceDictionary>
+            <local:FirstLetterConverter x:Key="FirstLetterConverter" />
+
+            <!-- ───────── Bubble styles: one place decides sent vs received look ───────── -->
+            <Style x:Key="BubbleStyle" TargetType="Border">
+                <Setter Property="HorizontalOptions" Value="Start" />
+                <Setter Property="Background" Value="{AppThemeBinding Light=#FFFFFF, Dark=#262B30}" />
+                <Setter Property="StrokeThickness" Value="0" />
+                <Setter Property="StrokeShape" Value="RoundRectangle 16,16,16,4" />
+                <Setter Property="Padding" Value="12,8,12,6" />
+                <Setter Property="MaximumWidthRequest" Value="320" />
+                <Style.Triggers>
+                    <DataTrigger TargetType="Border" x:DataType="models:Message"
+                                 Binding="{Binding IsFromSender}" Value="True">
+                        <Setter Property="HorizontalOptions" Value="End" />
+                        <Setter Property="Background" Value="#007ACC" />
+                        <Setter Property="StrokeShape" Value="RoundRectangle 16,16,4,16" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+
+            <Style x:Key="BubbleTextStyle" TargetType="Label">
+                <Setter Property="FontSize" Value="15" />
+                <Setter Property="TextColor" Value="{AppThemeBinding Light=#111B21, Dark=#E9EDEF}" />
+                <Style.Triggers>
+                    <DataTrigger TargetType="Label" x:DataType="models:Message"
+                                 Binding="{Binding IsFromSender}" Value="True">
+                        <Setter Property="TextColor" Value="White" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+
+            <Style x:Key="BubbleTimeStyle" TargetType="Label">
+                <Setter Property="FontSize" Value="10" />
+                <Setter Property="HorizontalOptions" Value="End" />
+                <Setter Property="TextColor" Value="{AppThemeBinding Light=#8696A0, Dark=#8696A0}" />
+                <Style.Triggers>
+                    <DataTrigger TargetType="Label" x:DataType="models:Message"
+                                 Binding="{Binding IsFromSender}" Value="True">
+                        <Setter Property="TextColor" Value="#CCFFFFFF" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+
+            <Style x:Key="BubbleActionButton" TargetType="Button">
+                <Setter Property="BackgroundColor" Value="#4CAF50" />
+                <Setter Property="TextColor" Value="White" />
+                <Setter Property="CornerRadius" Value="18" />
+                <Setter Property="HeightRequest" Value="36" />
+                <Setter Property="Padding" Value="16,0" />
+            </Style>
+
+            <Style x:Key="HeaderIconButton" TargetType="Button">
+                <Setter Property="BackgroundColor" Value="#33FFFFFF" />
+                <Setter Property="TextColor" Value="White" />
+                <Setter Property="FontSize" Value="17" />
+                <Setter Property="WidthRequest" Value="40" />
+                <Setter Property="HeightRequest" Value="40" />
+                <Setter Property="CornerRadius" Value="20" />
+                <Setter Property="Padding" Value="0" />
+            </Style>
+
+            <!-- ───────── Message templates ───────── -->
+            <DataTemplate x:Key="TextTemplate" x:DataType="models:Message">
+                <Grid Padding="10,3" HorizontalOptions="Fill">
+                    <Border Style="{StaticResource BubbleStyle}">
+                        <FlyoutBase.ContextFlyout>
+                            <MenuFlyout>
+                                <MenuFlyoutItem Text="Delete Message" Clicked="OnDeleteMessageClicked" />
+                            </MenuFlyout>
+                        </FlyoutBase.ContextFlyout>
+                        <VerticalStackLayout Spacing="2">
+                            <Label Text="{Binding Text}" Style="{StaticResource BubbleTextStyle}" />
+                            <Label Text="{Binding Timestamp, StringFormat='{0:hh:mm tt}'}"
+                                   Style="{StaticResource BubbleTimeStyle}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </Grid>
+            </DataTemplate>
+
+            <!-- Audio: structure (VerticalStackLayout > Grid > Button + AudioSlider, PlayTimeLabel) is what
+                 OnPlayPauseAudioClicked walks, so keep it. -->
+            <DataTemplate x:Key="AudioTemplate" x:DataType="models:Message">
+                <Grid Padding="10,3" HorizontalOptions="Fill">
+                    <Border Style="{StaticResource BubbleStyle}" WidthRequest="270">
+                        <FlyoutBase.ContextFlyout>
+                            <MenuFlyout>
+                                <MenuFlyoutItem Text="Delete Message" Clicked="OnDeleteMessageClicked" />
+                            </MenuFlyout>
+                        </FlyoutBase.ContextFlyout>
+                        <VerticalStackLayout Spacing="2">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                <Button Grid.Column="0" Text="▶" WidthRequest="44" HeightRequest="44"
+                                        CornerRadius="22" Padding="0" FontSize="16"
+                                        BackgroundColor="#4CAF50" TextColor="White"
+                                        Clicked="OnPlayPauseAudioClicked" />
+                                <Slider x:Name="AudioSlider" Grid.Column="1" Minimum="0" Maximum="100"
+                                        VerticalOptions="Center"
+                                        MinimumTrackColor="#4CAF50" ThumbColor="#4CAF50"
+                                        MaximumTrackColor="#66808080"
+                                        DragCompleted="OnSliderDragCompleted" />
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" Margin="52,0,0,0">
+                                <Label x:Name="PlayTimeLabel" Grid.Column="0" Text="00:00" FontSize="11"
+                                       Style="{StaticResource BubbleTextStyle}" />
+                                <Label Grid.Column="1" FontSize="11"
+                                       Text="{Binding Duration, StringFormat='🎤 {0:mm\:ss}'}"
+                                       Style="{StaticResource BubbleTimeStyle}" />
+                            </Grid>
+                            <Label Text="{Binding Timestamp, StringFormat='{0:hh:mm tt}'}"
+                                   Style="{StaticResource BubbleTimeStyle}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="VideoTemplate" x:DataType="models:Message">
+                <Grid Padding="10,3" HorizontalOptions="Fill">
+                    <Border Style="{StaticResource BubbleStyle}" WidthRequest="230">
+                        <FlyoutBase.ContextFlyout>
+                            <MenuFlyout>
+                                <MenuFlyoutItem Text="Delete Message" Clicked="OnDeleteMessageClicked" />
+                            </MenuFlyout>
+                        </FlyoutBase.ContextFlyout>
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="Video Message🎬" FontAttributes="Bold"
+                                   Style="{StaticResource BubbleTextStyle}" />
+                            <Button Text="Video Play▶" Command="{Binding PlayCommand}"
+                                    Style="{StaticResource BubbleActionButton}" />
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Label Grid.Column="0" FontSize="11"
+                                       Text="{Binding Duration, StringFormat='Duration {0:mm\:ss}'}"
+                                       Style="{StaticResource BubbleTimeStyle}" HorizontalOptions="Start" />
+                                <Label Grid.Column="1" Text="{Binding Timestamp, StringFormat='{0:hh:mm tt}'}"
+                                       Style="{StaticResource BubbleTimeStyle}" />
+                            </Grid>
+                        </VerticalStackLayout>
+                    </Border>
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="FileTemplate" x:DataType="models:Message">
+                <Grid Padding="10,3" HorizontalOptions="Fill">
+                    <Border Style="{StaticResource BubbleStyle}">
+                        <FlyoutBase.ContextFlyout>
+                            <MenuFlyout>
+                                <MenuFlyoutItem Text="Delete Message" Clicked="OnDeleteMessageClicked" />
+                            </MenuFlyout>
+                        </FlyoutBase.ContextFlyout>
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="{Binding Text, StringFormat='📄  {0}'}"
+                                   Style="{StaticResource BubbleTextStyle}" />
+                            <Button Text="Open File" Command="{Binding OpenFileCommand}"
+                                    Style="{StaticResource BubbleActionButton}" />
+                            <Label Text="{Binding Timestamp, StringFormat='{0:hh:mm tt}'}"
+                                   Style="{StaticResource BubbleTimeStyle}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </Grid>
+            </DataTemplate>
+
+            <pages:MessageTemplateSelector x:Key="MessageSelector"
+                                           TextTemplate="{StaticResource TextTemplate}"
+                                           AudioTemplate="{StaticResource AudioTemplate}"
+                                           VideoTemplate="{StaticResource VideoTemplate}"
+                                           FileTemplate="{StaticResource FileTemplate}" />
+        </ResourceDictionary>
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="0">
+
+        <!-- ═════════════ Header: contact + quick actions ═════════════ -->
+        <Grid Grid.Row="0" Padding="14,10" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+            <Grid.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                    <GradientStop Color="#007ACC" Offset="0.0" />
+                    <GradientStop Color="#005A9E" Offset="1.0" />
+                </LinearGradientBrush>
+            </Grid.Background>
+
+            <Border Grid.Column="0" WidthRequest="44" HeightRequest="44"
+                    Background="#33FFFFFF" StrokeThickness="0" VerticalOptions="Center">
+                <Border.StrokeShape>
+                    <Ellipse />
+                </Border.StrokeShape>
+                <Label Text="{Binding Contact.Name, Converter={StaticResource FirstLetterConverter}}"
+                       FontSize="19" FontAttributes="Bold" TextColor="White"
+                       HorizontalOptions="Center" VerticalOptions="Center" />
+            </Border>
+
+            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="1">
+                <Label x:Name="ContactLabel" FontSize="17" FontAttributes="Bold" TextColor="White"
+                       LineBreakMode="TailTruncation" />
+                <Label Text="{Binding Contact.IPAddress}" FontSize="12" TextColor="#CCFFFFFF"
+                       LineBreakMode="TailTruncation" />
+            </VerticalStackLayout>
+
+            <HorizontalStackLayout Grid.Column="2" Spacing="8" VerticalOptions="Center">
+                <Button Text="📞" Style="{StaticResource HeaderIconButton}"
+                        ToolTipProperties.Text="Call" Clicked="OnCallMenuClicked" />
+                <Button Text="🎬" Style="{StaticResource HeaderIconButton}"
+                        ToolTipProperties.Text="Record Video" Clicked="OnVideoClicked" />
+                <Button Text="📍" Style="{StaticResource HeaderIconButton}"
+                        ToolTipProperties.Text="Track Location" Clicked="OnTrackLocationClicked" />
+            </HorizontalStackLayout>
+        </Grid>
+
+        <!-- ═════════════ Messages ═════════════ -->
+        <CollectionView x:Name="MessagesView" Grid.Row="1"
+                        ItemsSource="{Binding Messages}"
+                        ItemTemplate="{StaticResource MessageSelector}"
+                        SelectionMode="None"
+                        ItemsUpdatingScrollMode="KeepLastItemInView"
+                        Margin="0,6">
+            <CollectionView.EmptyView>
+                <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="6">
+                    <Label Text="💬" FontSize="48" HorizontalOptions="Center" />
+                    <Label Text="No messages yet" FontSize="16" FontAttributes="Bold" HorizontalOptions="Center"
+                           TextColor="{AppThemeBinding Light=#3B4A54, Dark=#E9EDEF}" />
+                    <Label Text="Say hello 👋" FontSize="13" HorizontalOptions="Center" TextColor="#8696A0" />
+                </VerticalStackLayout>
+            </CollectionView.EmptyView>
+        </CollectionView>
+
+        <!-- Shown (and pulsing) while an audio message is being recorded -->
+        <Border x:Name="RecordingBanner" Grid.Row="1" IsVisible="False" ZIndex="10"
+                HorizontalOptions="Center" VerticalOptions="Start" Margin="0,10,0,0"
+                Background="#D32F2F" StrokeThickness="0" StrokeShape="RoundRectangle 20" Padding="16,7">
+            <Border.Shadow>
+                <Shadow Brush="#D32F2F" Offset="0,3" Radius="10" Opacity="0.4" />
+            </Border.Shadow>
+            <HorizontalStackLayout Spacing="8">
+                <BoxView x:Name="RecDot" WidthRequest="12" HeightRequest="12" CornerRadius="6"
+                         Color="White" VerticalOptions="Center" />
+                <Label x:Name="RecTimeLabel" Text="Recording 00:00" TextColor="White"
+                       FontAttributes="Bold" VerticalOptions="Center" />
+            </HorizontalStackLayout>
+        </Border>
+
+        <!-- ═════════════ Composer ═════════════ -->
+        <!-- Icons are vector Paths (not emoji) so their colour and size are fully controllable. -->
+        <Grid Grid.Row="2" Padding="8,6,8,8" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8"
+              BackgroundColor="{AppThemeBinding Light=#ECEFF3, Dark=#0F1114}">
+
+            <Border Grid.Column="0" StrokeThickness="0" StrokeShape="RoundRectangle 28"
+                    Background="{AppThemeBinding Light=#FFFFFF, Dark=#1F2428}" Padding="4,0,10,0">
+                <Grid ColumnDefinitions="Auto,*">
+                    <!-- Attach: Path draws the icon, the transparent Button on top receives the click -->
+                    <Grid Grid.Column="0" WidthRequest="52" HeightRequest="52" VerticalOptions="Center">
+                        <Path InputTransparent="True" Aspect="Uniform"
+                              WidthRequest="28" HeightRequest="28"
+                              HorizontalOptions="Center" VerticalOptions="Center"
+                              Fill="{AppThemeBinding Light=#54656F, Dark=#AEBAC1}"
+                              Data="M16.5 6v11.5c0 2.21-1.79 4-4 4s-4-1.79-4-4V5c0-1.38 1.12-2.5 2.5-2.5s2.5 1.12 2.5 2.5v10.5c0 .55-.45 1-1 1s-1-.45-1-1V6H10v9.5c0 1.38 1.12 2.5 2.5 2.5s2.5-1.12 2.5-2.5V5c0-2.21-1.79-4-4-4S7 2.79 7 5v12.5c0 3.04 2.46 5.5 5.5 5.5s5.5-2.46 5.5-5.5V6h-1.5z" />
+                        <Button BackgroundColor="Transparent" CornerRadius="26"
+                                ToolTipProperties.Text="Send File" Clicked="OnFileSend" />
+                    </Grid>
+                    <Entry x:Name="ChatInput" Grid.Column="1"
+                           Placeholder="Type a message..."
+                           PlaceholderColor="#8696A0"
+                           TextColor="{AppThemeBinding Light=#111B21, Dark=#E9EDEF}"
+                           BackgroundColor="Transparent"
+                           ReturnType="Send"
+                           Completed="OnSendMessage"
+                           HeightRequest="52" VerticalOptions="Center" />
+                </Grid>
+            </Border>
+
+            <!-- Code-behind recolors / scales this border while recording, keep the name -->
+            <Border x:Name="RecordMicButton" Grid.Column="1"
+                    HeightRequest="56" WidthRequest="56"
+                    Background="Transparent" StrokeThickness="0"
+                    StrokeShape="RoundRectangle 28"
+                    ToolTipProperties.Text="Press and hold to record audio">
+                <Grid>
+                    <!-- the green (red while recording) circle is drawn here; code-behind recolors MicFill -->
+                    <Ellipse x:Name="MicFill" Fill="#4CAF50" InputTransparent="True" />
+                    <Path InputTransparent="True" Aspect="Uniform"
+                          WidthRequest="25" HeightRequest="25"
+                          HorizontalOptions="Center" VerticalOptions="Center"
+                          Fill="White"
+                          Data="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z" />
+                </Grid>
+                <Border.GestureRecognizers>
+                    <PointerGestureRecognizer PointerPressed="OnAudioRecordPointerPressed"
+                                              PointerReleased="OnAudioRecordPointerReleased" />
+                </Border.GestureRecognizers>
+            </Border>
+
+            <Grid Grid.Column="2" WidthRequest="56" HeightRequest="56">
+                <Button BackgroundColor="#007ACC" CornerRadius="28" Padding="0"
+                        ToolTipProperties.Text="Send Message" Clicked="OnSendMessage" />
+                <Path InputTransparent="True" Aspect="Uniform"
+                      WidthRequest="26" HeightRequest="26"
+                      HorizontalOptions="Center" VerticalOptions="Center"
+                      Fill="White"
+                      Data="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+            </Grid>
+        </Grid>
+    </Grid>
+</ContentPage>

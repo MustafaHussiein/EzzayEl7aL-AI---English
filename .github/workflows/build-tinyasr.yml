@@ -1,0 +1,53 @@
+# Builds the TinyASR native library for the app: libtinyasr.so (Android) and tinyasr.dll (Windows).
+# Put this file in your repo at .github/workflows/, push, then run it from the Actions tab ("Run workflow").
+# Download the artifacts and copy them as described in the README steps.
+name: build-tinyasr
+on: workflow_dispatch
+
+env:
+  TINYASR_COMMIT: 388ffb2eb7d3ba39d9c6b39272f2d6a47b1dc454   # pinned: the C API is still changing between commits
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dkaraush/tinyasr
+          ref: ${{ env.TINYASR_COMMIT }}
+      - name: Also build a shared library (the crate only builds rlib + staticlib)
+        run: sed -i 's/crate-type = \["rlib", "staticlib"\]/crate-type = ["rlib", "staticlib", "cdylib"]/' Cargo.toml
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,x86_64-linux-android
+      - run: cargo install cargo-ndk --locked
+      - name: Build
+        env:
+          RUSTFLAGS: "-C link-arg=-Wl,-z,max-page-size=16384"   # Android 15+ 16 KB pages
+        run: |
+          # the runner already has the NDK; read its path from the runner's own variables
+          export ANDROID_NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_ROOT}"
+          echo "Using NDK: $ANDROID_NDK_HOME"
+          ls "$ANDROID_NDK_HOME" | head -3
+          cargo ndk -t arm64-v8a -t x86_64 -o out build --release --features c-api
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tinyasr-android
+          path: out/**/libtinyasr.so
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dkaraush/tinyasr
+          ref: ${{ env.TINYASR_COMMIT }}
+      - name: Also build a shared library
+        shell: bash
+        run: sed -i 's/crate-type = \["rlib", "staticlib"\]/crate-type = ["rlib", "staticlib", "cdylib"]/' Cargo.toml
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release --features c-api
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tinyasr-windows
+          path: target/release/tinyasr.dll

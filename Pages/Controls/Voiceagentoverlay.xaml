@@ -1,0 +1,180 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    Pages/Controls/VoiceAgentOverlay.xaml
+
+    ONE draggable AI icon. Tap = talk. Drag = move anywhere.
+    Only the agent's ANSWER is shown (reply bubble), plus a small status chip while listening / processing.
+
+    Layout: the icon and its bubbles live in ONE "Dock" grid that is anchored to the nearest screen corner,
+    so the bubbles always sit next to the icon without any manual measuring (works the same on Android and Windows).
+
+    NOTE: every Border uses Background="..." (not BackgroundColor). On Android in this project an implicit
+    Border style paints a grey Background that wins over BackgroundColor; setting Background explicitly wins over it.
+-->
+<Grid xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+      xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+      x:Class="EzzayEl7aL.Pages.Controls.VoiceAgentOverlay"
+      HorizontalOptions="Fill"
+      VerticalOptions="Fill"
+      InputTransparent="True"
+      CascadeInputTransparent="False">
+
+    <Grid x:Name="Dock"
+          HorizontalOptions="End"
+          VerticalOptions="End"
+          Margin="8"
+          RowSpacing="8"
+          RowDefinitions="Auto,Auto"
+          InputTransparent="False"
+          CascadeInputTransparent="False">
+
+        <!-- ═════════ Bubbles (above the icon, or below it when the icon is in the top half) ═════════ -->
+        <VerticalStackLayout x:Name="InfoPanel"
+                             Grid.Row="0"
+                             Spacing="6"
+                             HorizontalOptions="End"
+                             InputTransparent="False"
+                             CascadeInputTransparent="False">
+
+            <!-- status chip: only while listening / processing -->
+            <Border x:Name="StatusChip"
+                    IsVisible="False"
+                    Background="#111827"
+                    Stroke="#4B5563"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 14"
+                    Padding="12,6"
+                    HorizontalOptions="End">
+                <HorizontalStackLayout Spacing="8">
+                    <ActivityIndicator x:Name="ProcessingSpinner"
+                                       IsRunning="False"
+                                       IsVisible="False"
+                                       Color="#818CF8"
+                                       HeightRequest="16"
+                                       WidthRequest="16"
+                                       VerticalOptions="Center" />
+                    <Label x:Name="StatusLabel"
+                           Text=""
+                           TextColor="White"
+                           FontSize="13"
+                           VerticalOptions="Center" />
+                </HorizontalStackLayout>
+            </Border>
+
+            <!-- the agent's answer (tap it to dismiss) -->
+            <Border x:Name="ReplyBubble"
+                    IsVisible="False"
+                    Background="#1E1B4B"
+                    Stroke="#6366F1"
+                    StrokeThickness="1.5"
+                    StrokeShape="RoundRectangle 16"
+                    Padding="14,10"
+                    MaximumWidthRequest="280"
+                    HorizontalOptions="End">
+                <Label x:Name="ReplyLabel"
+                       Text=""
+                       TextColor="White"
+                       FontSize="15"
+                       HorizontalTextAlignment="Start"
+                       FlowDirection="RightToLeft" />
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnReplyTapped" />
+                </Border.GestureRecognizers>
+            </Border>
+        </VerticalStackLayout>
+
+        <!-- ═════════ The ONE draggable agent icon ═════════ -->
+        <Grid x:Name="FabHost"
+              Grid.Row="1"
+              WidthRequest="84"
+              HeightRequest="84"
+              HorizontalOptions="End"
+              VerticalOptions="Start"
+              InputTransparent="False"
+              CascadeInputTransparent="False"
+              SemanticProperties.Description="AI voice agent. Tap to talk, drag to move.">
+
+            <Ellipse x:Name="PulseRing"
+                     WidthRequest="72"
+                     HeightRequest="72"
+                     Fill="Transparent"
+                     Stroke="#6366F1"
+                     StrokeThickness="3"
+                     Opacity="0"
+                     InputTransparent="True"
+                     HorizontalOptions="Center"
+                     VerticalOptions="Center" />
+
+            <!-- circle (MicButton name is used by code-behind to recolor it) -->
+            <Ellipse x:Name="MicButton"
+                     WidthRequest="72"
+                     HeightRequest="72"
+                     Stroke="White"
+                     StrokeThickness="2"
+                     InputTransparent="True"
+                     HorizontalOptions="Center"
+                     VerticalOptions="Center">
+                <Ellipse.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#7C4DFF" Offset="0.0" />
+                        <GradientStop Color="#00B0FF" Offset="1.0" />
+                    </LinearGradientBrush>
+                </Ellipse.Fill>
+                <Ellipse.Shadow>
+                    <Shadow Brush="#7C4DFF" Offset="0,4" Radius="12" Opacity="0.55" />
+                </Ellipse.Shadow>
+            </Ellipse>
+
+            <!-- robot face from simple shapes: always centered and sharp -->
+            <Grid WidthRequest="46" HeightRequest="46"
+                  HorizontalOptions="Center" VerticalOptions="Center"
+                  Margin="0,-4,0,0"
+                  InputTransparent="True">
+                <BoxView Color="White" WidthRequest="3" HeightRequest="9"
+                         HorizontalOptions="Center" VerticalOptions="Start" Margin="0,3,0,0" />
+                <Ellipse Fill="White" WidthRequest="8" HeightRequest="8"
+                         HorizontalOptions="Center" VerticalOptions="Start" />
+                <Border Background="White" StrokeThickness="0" StrokeShape="RoundRectangle 3"
+                        WidthRequest="5" HeightRequest="14"
+                        HorizontalOptions="Start" VerticalOptions="End" Margin="0,0,0,12" />
+                <Border Background="White" StrokeThickness="0" StrokeShape="RoundRectangle 3"
+                        WidthRequest="5" HeightRequest="14"
+                        HorizontalOptions="End" VerticalOptions="End" Margin="0,0,0,12" />
+                <Border Background="White" StrokeThickness="0" StrokeShape="RoundRectangle 10"
+                        WidthRequest="34" HeightRequest="26"
+                        HorizontalOptions="Center" VerticalOptions="End" Margin="0,0,0,5">
+                    <VerticalStackLayout Spacing="4" HorizontalOptions="Center" VerticalOptions="Center">
+                        <HorizontalStackLayout Spacing="9" HorizontalOptions="Center">
+                            <Ellipse Fill="#6D4DF5" WidthRequest="7" HeightRequest="7" />
+                            <Ellipse Fill="#6D4DF5" WidthRequest="7" HeightRequest="7" />
+                        </HorizontalStackLayout>
+                        <BoxView Color="#6D4DF5" WidthRequest="14" HeightRequest="3" CornerRadius="1.5"
+                                 HorizontalOptions="Center" />
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+
+            <!-- "AI" tag -->
+            <Border HorizontalOptions="Center"
+                    VerticalOptions="End"
+                    Margin="0,0,0,2"
+                    Background="White"
+                    StrokeThickness="0"
+                    Padding="8,1"
+                    InputTransparent="True">
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="9" />
+                </Border.StrokeShape>
+                <Border.Shadow>
+                    <Shadow Brush="Black" Offset="0,1" Radius="3" Opacity="0.3" />
+                </Border.Shadow>
+                <Label Text="AI" FontSize="11" FontAttributes="Bold" TextColor="#7C4DFF" />
+            </Border>
+
+            <Grid.GestureRecognizers>
+                <PanGestureRecognizer PanUpdated="OnFabPanUpdated" />
+                <TapGestureRecognizer Tapped="OnFabTapped" />
+            </Grid.GestureRecognizers>
+        </Grid>
+    </Grid>
+</Grid>
